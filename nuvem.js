@@ -14,7 +14,10 @@ let negado=false;const erro=f=>x=>{if(x.code==='permission-denied'&&!negado){neg
 // avisa também quando o servidor confirma o que já estava no aparelho; sem isso, uma lista vazia ficava em "Carregando…"
 const cons=c=>({where:(...w)=>cons(c.where(...w)),onSnapshot:(a,b)=>{let ja=false,cache;return c.onSnapshot({includeMetadataChanges:true},s=>{const m=s.metadata.fromCache;if(ja&&m===cache&&!s.docChanges().length)return;ja=true;cache=m;a(s)},erro(b))}});
 const db={doc,collection:c=>cons(fs.collection(c))};
-const baixar=(nome,data)=>{const b=data instanceof Blob?data:new Blob([data]),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
+const baixar=async(nome,data)=>{const b=data instanceof Blob?data:new Blob([data]);
+// no aplicativo Android quem salva é o próprio aplicativo
+if(window.AndroidApp){const u=await new Promise((ok,er)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=er;f.readAsDataURL(b)});AndroidApp.salvar(nome,/xlsx$/.test(nome)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':b.type||'application/octet-stream',u.slice(u.indexOf(',')+1));return}
+const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
 window.claude={use:async n=>n==='db'?db:n==='downloads'?{save:async x=>baixar(x.filename,x.data)}:null};
 let abriu;window.entrou=new Promise(r=>abriu=r);
 const E={'auth/invalid-credential':'E-mail ou senha incorretos.','auth/wrong-password':'E-mail ou senha incorretos.','auth/user-not-found':'E-mail ou senha incorretos.','auth/invalid-login-credentials':'E-mail ou senha incorretos.','auth/invalid-email':'Este e-mail não é válido.','auth/too-many-requests':'Muitas tentativas. Espere alguns minutos e tente de novo.','auth/network-request-failed':'Sem internet. Verifique a conexão e tente de novo.','auth/user-disabled':'Este login foi desativado.','auth/operation-not-allowed':'O login por e-mail e senha ainda não foi ativado no Firebase.','auth/configuration-not-found':'O login por e-mail e senha ainda não foi ativado no Firebase.'};
