@@ -11,7 +11,8 @@ let fila=0,ruim=false;const mostra=()=>{const t=$('rede');if(!t)return;t.hidden=
 const grava=p=>new Promise((ok,er)=>{let solto=false;const t=setTimeout(()=>{solto=true;fila++;mostra();ok()},navigator.onLine?6000:300);p.then(()=>{clearTimeout(t);if(solto){fila--;mostra()}else ok()},x=>{clearTimeout(t);if(solto){fila--;ruim=true;mostra()}else er(x)})});
 const doc=p=>{const d=fs.doc(p);return{get:()=>d.get(),set:v=>grava(d.set(v)),delete:()=>grava(d.delete()),onSnapshot:(a,b)=>d.onSnapshot(a,b)}};
 let negado=false;const erro=f=>x=>{if(x.code==='permission-denied'&&!negado){negado=true;$('entrar').hidden=false;$('le').textContent='Este login ainda não tem permissão para ver os dados da loja. Falta liberar o acesso nas regras do Firebase.'}f?.(x)};
-const cons=c=>({where:(...w)=>cons(c.where(...w)),onSnapshot:(a,b)=>c.onSnapshot(a,erro(b))});
+// avisa também quando o servidor confirma o que já estava no aparelho; sem isso, uma lista vazia ficava em "Carregando…"
+const cons=c=>({where:(...w)=>cons(c.where(...w)),onSnapshot:(a,b)=>{let ja=false,cache;return c.onSnapshot({includeMetadataChanges:true},s=>{const m=s.metadata.fromCache;if(ja&&m===cache&&!s.docChanges().length)return;ja=true;cache=m;a(s)},erro(b))}});
 const db={doc,collection:c=>cons(fs.collection(c))};
 const baixar=(nome,data)=>{const b=data instanceof Blob?data:new Blob([data]),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
 window.claude={use:async n=>n==='db'?db:n==='downloads'?{save:async x=>baixar(x.filename,x.data)}:null};
