@@ -111,6 +111,15 @@ a{color:var(--link)}
 <script>document.getElementById("llogo").src=document.querySelector(".lg").src</script>
 <script src="nuvem.js?v=3"></script>
 <script>
+// busca a versão nova sozinho: compara a data desta página com a do site e recarrega, menos quando há janela aberta ou algo sendo digitado
+(()=>{let t=0;const ve=async()=>{if(document.hidden||Date.now()-t<15e3)return;t=Date.now();try{
+ const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'}),n=Date.parse(r.headers.get('last-modified')),v=Date.parse(document.lastModified);
+ if(!r.ok||!(n>v+2e3)||sessionStorage.versao===String(n))return;
+ const livre=()=>!document.querySelector('dialog[open]')&&!document.activeElement?.value;if(!livre())return;
+ const x=await fetch(location.href,{cache:'reload'});await x.text();if(!x.ok||!livre())return;sessionStorage.versao=n;location.reload()}catch{}};
+ ve();document.addEventListener('visibilitychange',ve);setInterval(ve,6e5)})();
+</script>
+<script>
 {
 const $=i=>document.getElementById(i),H=36e5,M=6e4;
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
